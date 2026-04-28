@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ぽけもん タイプそうせいひょう</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+      background: #f8f6f1;
+      color: #2b2b2b;
+    }
+
+    .app {
+      min-height: 100vh;
+      padding: 28px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 34px;
+      letter-spacing: 0.04em;
+    }
+
+    .lead {
+      margin-top: 10px;
+      font-size: 20px;
+      color: #666;
+    }
+
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 16px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .type-button {
+      border: 2px solid rgba(0,0,0,0.06);
+      border-radius: 22px;
+      padding: 18px 10px;
+      font-size: 25px;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+    }
+
+    .type-button:active {
+      transform: scale(0.96);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+      filter: brightness(0.98);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .overlay.show {
+      display: flex;
+    }
+
+    .card {
+      width: min(860px, 95vw);
+      background: white;
+      border-radius: 34px;
+      padding: 32px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.22);
+      position: relative;
+    }
+
+    .close {
+      position: absolute;
+      top: 18px;
+      right: 22px;
+      border: none;
+      background: #eee;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      font-size: 24px;
+      cursor: pointer;
+    }
+
+    .card-title {
+      font-size: 36px;
+      font-weight: 800;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .section {
+      border-radius: 24px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .strong {
+      background: #ffe8e8;
+    }
+
+    .weak {
+      background: #e8f1ff;
+    }
+
+    .none {
+      background: #eeeeee;
+    }
+
+    .section-title {
+      font-size: 25px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .type-list {
+      font-size: 24px;
+      line-height: 1.8;
+      font-weight: 600;
+    }
+
+    @media (max-width: 900px) {
+      .type-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+
+      .type-button {
+        font-size: 22px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header>
+      <h1>🎮 ぽけもん タイプ</h1>
+      <div class="lead">わざのタイプをえらんでね！</div>
+    </header>
+
+    <main class="type-grid" id="typeGrid"></main>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="card">
+      <button class="close" onclick="closeCard()">×</button>
+      <div class="card-title" id="cardTitle"></div>
+
+      <div class="section strong">
+        <div class="section-title">🟥 つよい（ばつぐん）</div>
+        <div class="type-list" id="strongList"></div>
+      </div>
+
+      <div class="section weak">
+        <div class="section-title">🟦 よわい（いまひとつ）</div>
+        <div class="type-list" id="weakList"></div>
+      </div>
+
+      <div class="section none">
+        <div class="section-title">⬜ きかない</div>
+        <div class="type-list" id="noneList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const types = [
+      {
+        name: "のーまる",
+        icon: "🙂",
+        color: "#f2f2f2",
+        strong: ["なし"],
+        weak: ["🪨 いわ", "⚙️ はがね"],
+        none: ["👻 ごーすと"]
+      },
+      {
+        name: "ほのお",
+        icon: "🔥",
+        color: "#ffe5de",
+        strong: ["🌱 くさ", "❄️ こおり", "🐛 むし", "⚙️ はがね"],
+        weak: ["🔥 ほのお", "💧 みず", "🪨 いわ", "🐉 どらごん"],
+        none: ["なし"]
+      },
+      {
+        name: "みず",
+        icon: "💧",
+        color: "#dff1ff",
+        strong: ["🔥 ほのお", "🌍 じめん", "🪨 いわ"],
+        weak: ["💧 みず", "🌱 くさ", "🐉 どらごん"],
+        none: ["なし"]
+      },
+      {
+        name: "でんき",
+        icon: "⚡",
+        color: "#fff6cc",
+        strong: ["💧 みず", "🌪️ ひこう"],
+        weak: ["⚡ でんき", "🌱 くさ", "🐉 どらごん"],
+        none: ["🌍 じめん"]
+      },
+      {
+        name: "くさ",
+        icon: "🌱",
+        color: "#e6f5df",
+        strong: ["💧 みず", "🌍 じめん", "🪨 いわ"],
+        weak: ["🔥 ほのお", "🌱 くさ", "☠️ どく", "🌪️ ひこう", "🐛 むし", "🐉 どらごん", "⚙️ はがね"],
+        none: ["なし"]
+      },
+      {
+        name: "こおり",
+        icon: "❄️",
+        color: "#e7f8ff",
+        strong: ["🌱 くさ", "🌍 じめん", "🌪️ ひこう", "🐉 どらごん"],
+        weak: ["🔥 ほのお", "💧 みず", "❄️ こおり", "⚙️ はがね"],
+        none: ["なし"]
+      },
+      {
+        name: "かくとう",
+        icon: "🥊",
+        color: "#ffe9d6",
+        strong: ["🙂 のーまる", "❄️ こおり", "🪨 いわ", "🌑 あく", "⚙️ はがね"],
+        weak: ["☠️ どく", "🌪️ ひこう", "🧠 えすぱー", "🐛 むし", "✨ ふぇありー"],
+        none: ["👻 ごーすと"]
+      },
+      {
+        name: "どく",
+        icon: "☠️",
+        color: "#f2e6f7",
+        strong: ["🌱 くさ", "✨ ふぇありー"],
+        weak: ["☠️ どく", "🌍 じめん", "🪨 いわ", "👻 ごーすと"],
+        none: ["⚙️ はがね"]
+      },
+      {
+        name: "じめん",
+        icon: "🌍",
+        color: "#f4ecd8",
+        strong: ["🔥 ほのお", "⚡ でんき", "☠️ どく", "🪨 いわ", "⚙️ はがね"],
+        weak: ["🌱 くさ", "🐛 むし"],
+        none: ["🌪️ ひこう"]
+      },
+      {
+        name: "ひこう",
+        icon: "🌪️",
+        color: "#e7efff",
+        strong: ["🌱 くさ", "🥊 かくとう", "🐛 むし"],
+        weak: ["⚡ でんき", "🪨 いわ", "⚙️ はがね"],
+        none: ["なし"]
+      },
+      {
+        name: "えすぱー",
+        icon: "🧠",
+        color: "#ffe8f0",
+        strong: ["🥊 かくとう", "☠️ どく"],
+        weak: ["🧠 えすぱー", "⚙️ はがね"],
+        none: ["🌑 あく"]
+      },
+      {
+        name: "むし",
+        icon: "🐛",
+        color: "#eef7d8",
+        strong: ["🌱 くさ", "🧠 えすぱー", "🌑 あく"],
+        weak: ["🔥 ほのお", "🥊 かくとう", "☠️ どく", "🌪️ ひこう", "👻 ごーすと", "⚙️ はがね", "✨ ふぇありー"],
+        none: ["なし"]
+      },
+      {
+        name: "いわ",
+        icon: "🪨",
+        color: "#f1e8db",
+        strong: ["🔥 ほのお", "❄️ こおり", "🌪️ ひこう", "🐛 むし"],
+        weak: ["🥊 かくとう", "🌍 じめん", "⚙️ はがね"],
+        none: ["なし"]
+      },
+      {
+        name: "ごーすと",
+        icon: "👻",
+        color: "#ece9f7",
+        strong: ["🧠 えすぱー", "👻 ごーすと"],
+        weak: ["🌑 あく"],
+        none: ["🙂 のーまる"]
+      },
+      {
+        name: "どらごん",
+        icon: "🐉",
+        color: "#e8f0ff",
+        strong: ["🐉 どらごん"],
+        weak: ["⚙️ はがね"],
+        none: ["✨ ふぇありー"]
+      },
+      {
+        name: "あく",
+        icon: "🌑",
+        color: "#e5e7eb",
+        strong: ["🧠 えすぱー", "👻 ごーすと"],
+        weak: ["🥊 かくとう", "🌑 あく", "✨ ふぇありー"],
+        none: ["なし"]
+      },
+      {
+        name: "はがね",
+        icon: "⚙️",
+        color: "#ececec",
+        strong: ["❄️ こおり", "🪨 いわ", "✨ ふぇありー"],
+        weak: ["🔥 ほのお", "💧 みず", "⚡ でんき", "⚙️ はがね"],
+        none: ["なし"]
+      },
+      {
+        name: "ふぇありー",
+        icon: "✨",
+        color: "#ffeaf5",
+        strong: ["🥊 かくとう", "🐉 どらごん", "🌑 あく"],
+        weak: ["🔥 ほのお", "☠️ どく", "⚙️ はがね"],
+        none: ["なし"]
+      }
+    ];
+
+    const typeGrid = document.getElementById("typeGrid");
+    const overlay = document.getElementById("overlay");
+
+    types.forEach((type, index) => {
+      const button = document.createElement("button");
+      button.className = "type-button";
+      button.innerHTML = `${type.icon}<br>${type.name}`;
+      button.style.background = type.color;
+      button.onclick = () => openCard(index);
+      typeGrid.appendChild(button);
+    });
+
+    function openCard(index) {
+      const type = types[index];
+
+      document.getElementById("cardTitle").textContent =
+        `${type.icon} ${type.name}たいぷ ${type.icon}`;
+
+      document.getElementById("strongList").textContent =
+        type.strong.join("　/　");
+
+      document.getElementById("weakList").textContent =
+        type.weak.join("　/　");
+
+      document.getElementById("noneList").textContent =
+        type.none.join("　/　");
+
+      overlay.classList.add("show");
+    }
+
+    function closeCard() {
+      overlay.classList.remove("show");
+    }
+
+    overlay.addEventListener("click", function(e) {
+      if (e.target === overlay) {
+        closeCard();
+      }
+    });
+  </script>
+</body>
+</html>
